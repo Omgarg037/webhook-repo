@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>GitHub Events Tracker</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #0d1117;
+      color: #c9d1d9;
+      min-height: 100vh;
+      padding: 40px 20px;
+    }
+    .container { max-width: 750px; margin: 0 auto; }
+    h1 { font-size: 1.8em; color: #f0f6fc; margin-bottom: 5px; }
+    .subtitle { color: #8b949e; font-size: 0.9em; margin-bottom: 30px; }
+    .event {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 10px;
+      padding: 16px 20px;
+      margin-bottom: 12px;
+      border-left: 4px solid #30363d;
+    }
+    .event.PUSH { border-left-color: #3fb950; }
+    .event.PULL_REQUEST { border-left-color: #388bfd; }
+    .event.MERGE { border-left-color: #a371f7; }
+    .event-text { font-size: 1em; color: #e6edf3; line-height: 1.5; }
+    .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 20px;
+      font-size: 0.72em;
+      font-weight: bold;
+      margin-right: 10px;
+      text-transform: uppercase;
+    }
+    .badge.PUSH { background: #1a4b2e; color: #3fb950; }
+    .badge.PULL_REQUEST { background: #0d2d6e; color: #388bfd; }
+    .badge.MERGE { background: #2d1f5e; color: #a371f7; }
+    .timestamp { color: #8b949e; font-size: 0.82em; margin-top: 8px; }
+    .status-bar {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 0.83em;
+      color: #8b949e;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: #3fb950;
+      animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+    .empty { text-align: center; color: #8b949e; padding: 60px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🔔 GitHub Events Tracker</h1>
+    <p class="subtitle">Tracking push, pull request and merge events</p>
+    <div class="status-bar">
+      <div class="dot"></div>
+      <span id="status">Connecting...</span>
+    </div>
+    <div id="events-container">
+      <div class="empty">Waiting for events...</div>
+    </div>
+  </div>
+
+  <script>
+    function formatMessage(e) {
+      if (e.action === 'PUSH')
+        return `"${e.author}" pushed to "${e.to_branch}"`;
+      if (e.action === 'PULL_REQUEST')
+        return `"${e.author}" submitted a pull request from "${e.from_branch}" to "${e.to_branch}"`;
+      if (e.action === 'MERGE')
+        return `"${e.author}" merged branch "${e.from_branch}" to "${e.to_branch}"`;
+    }
+
+    function fetchEvents() {
+      fetch('/events')
+        .then(res => res.json())
+        .then(events => {
+          const now = new Date().toLocaleTimeString();
+          document.getElementById('status').textContent =
+            `Live — last updated at ${now} · refreshes every 15 seconds`;
+          const container = document.getElementById('events-container');
+          if (events.length === 0) {
+            container.innerHTML = '<div class="empty">No events yet. Push some code!</div>';
+            return;
+          }
+          container.innerHTML = events.map(e => `
+            <div class="event ${e.action}">
+              <div class="event-text">
+                <span class="badge ${e.action}">${e.action.replace('_',' ')}</span>
+                ${formatMessage(e)}
+              </div>
+              <div class="timestamp">🕐 ${e.timestamp}</div>
+            </div>
+          `).join('');
+        });
+    }
+
+    fetchEvents();
+    setInterval(fetchEvents, 15000);
+  </script>
+</body>
+</html>
